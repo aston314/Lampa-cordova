@@ -1,11 +1,11 @@
 {
-  "version": "v3.3.3.193",
-  "versionName": "3.3.3.193",
-  "versionCode": 193,
-  "apk_name": "lampa-v3.3.3.193.apk",
-  "direct_url": "https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.193/lampa-v3.3.3.193.apk",
-  "mirror_url": "https://ghfast.top/https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.193/lampa-v3.3.3.193.apk",
-  "sha256": "e810848a962d0c1132dc0bbc634a2f76551cc068c7fc6242863b7674c4bbdd3c",
-  "build_date": "2026-12-05 19:11 (UTC+8)",
-  "upstream_sha": "5ae0168"
+  "version": "v3.3.3.197",
+  "versionName": "3.3.3.197",
+  "versionCode": 197,
+  "apk_name": "lampa-v3.3.3.197.apk",
+  "direct_url": "https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.197/lampa-v3.3.3.197.apk",
+  "mirror_url": "https://ghfast.top/https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.197/lampa-v3.3.3.197.apk",
+  "sha256": "6adbd43e763eadfb45ff82e20315c68c32d46e76edb2e78ad01bb77ac44b6123",
+  "build_date": "2026-12-09 23:29 (UTC+8)",
+  "upstream_sha": "d694e7b"
 }

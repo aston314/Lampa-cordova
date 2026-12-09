@@ -4,10 +4,10 @@
 
 <!-- LATEST_BUILD_INFO_START -->
 ### 🚀 Latest Automated Build
-- **App Version**: `v3.3.3.193`
-- **Build Date**: `2026-12-05 19:11 (UTC+8)`
-- **Upstream Source**: [5ae0168](https://github.com/yumata/lampa/commit/5ae01689beefa6ff30785f2d65e19d8e861e3e85)
-- **Direct Download**: [📦 lampa-v3.3.3.193.apk](https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.193/lampa-v3.3.3.193.apk)
+- **App Version**: `v3.3.3.197`
+- **Build Date**: `2026-12-09 23:29 (UTC+8)`
+- **Upstream Source**: [d694e7b](https://github.com/yumata/lampa/commit/d694e7b0435c6ccb873d2dea2f48665e5d404830)
+- **Direct Download**: [📦 lampa-v3.3.3.197.apk](https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.197/lampa-v3.3.3.197.apk)
 <!-- LATEST_BUILD_INFO_END -->
 
 <!-- RELATED_RELEASES_START -->
