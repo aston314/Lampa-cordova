@@ -4,20 +4,20 @@
 
 <!-- LATEST_BUILD_INFO_START -->
 ### 🚀 Latest Automated Build
-- **App Version**: `v3.3.3.197`
-- **Build Date**: `2026-12-09 23:29 (UTC+8)`
-- **Upstream Source**: [d694e7b](https://github.com/yumata/lampa/commit/d694e7b0435c6ccb873d2dea2f48665e5d404830)
-- **Direct Download**: [📦 lampa-v3.3.3.197.apk](https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.197/lampa-v3.3.3.197.apk)
+- **App Version**: `v3.3.3.199`
+- **Build Date**: `2026-12-12 02:40 (UTC+8)`
+- **Upstream Source**: [c574568](https://github.com/yumata/lampa/commit/c574568542fb15877ff5adf1c778622d01560dc8)
+- **Direct Download**: [📦 lampa-v3.3.3.199.apk](https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.199/lampa-v3.3.3.199.apk)
 <!-- LATEST_BUILD_INFO_END -->
 
 <!-- RELATED_RELEASES_START -->
 ### 🌐 Related Lampa Community Builds
 
 #### 📦 [lampa-app/LAMPA](https://github.com/lampa-app/LAMPA)
-- **App Version**: `v1.13.7` (v1.13.7)
-- **Release Date**: `2026-11-19 18:47 (UTC+8)`
-- **Release Notes**: [View Details](https://github.com/lampa-app/LAMPA/releases/tag/v1.13.7)
-- **Direct Download**: [📦 app-lite-release.apk](https://github.com/lampa-app/LAMPA/releases/download/v1.13.7/app-lite-release.apk)
+- **App Version**: `v1.14.0` (v1.14.0)
+- **Release Date**: `2026-12-11 22:18 (UTC+8)`
+- **Release Notes**: [View Details](https://github.com/lampa-app/LAMPA/releases/tag/v1.14.0)
+- **Direct Download**: [📦 app-lite-release.apk](https://github.com/lampa-app/LAMPA/releases/download/v1.14.0/app-lite-release.apk)
 <!-- RELATED_RELEASES_END -->
 
 ---
