@@ -63,6 +63,7 @@ jobs:
           REPO_NAME: ${{ github.repository }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          python3 -m unittest discover -s tests
           python3 scripts/patch.py
 
       # 5. 配置构建环境 (Node 18 + Java 11 + Gradle 7.4.2 + Android SDK)

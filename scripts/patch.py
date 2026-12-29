@@ -6,6 +6,8 @@ import shutil
 import urllib.request
 import urllib.parse
 
+from language_patch import LANGUAGE_LOAD_PATTERN, embedded_language_replacement
+
 UPSTREAM_DIR = "upstream_code"
 
 # 防御性保障：确保目标目录存在
@@ -216,14 +218,6 @@ if os.path.exists(lang_dir):
 lang_entries = [f'"{code}": {obj_str}' for code, obj_str in all_embedded_langs.items()]
 embedded_langs_js = "{\n" + ",\n".join(lang_entries) + "\n}"
 
-ALL_LANG_EMBEDDED_CODE = (
-    "var embedded_langs = " + embedded_langs_js + ";\n"
-    "    if (embedded_langs[code]) {\n"
-    "      Lang.AddTranslation(code, embedded_langs[code]);\n"
-    "      loadTask();\n"
-    "    } else if (['ru', 'en'].indexOf(code) >= 0) loadTask();"
-)
-
 
 # ================= 5. 扫描本地 plugins 目录 =================
 LOCAL_PLUGINS_DIR = "plugins"
@@ -244,9 +238,10 @@ LOCAL_PLUGINS_INJECT_CODE = "\n        ".join(local_plugin_pushes)
 STRICT_RULES = [
     {
         "name": "全语言包自动内嵌",
-        "pattern": r"if\s*\(\s*\['ru',\s*'en'\]\.indexOf\(code\)\s*>=\s*0\s*\)\s*loadTask\(\);",
-        "new": ALL_LANG_EMBEDDED_CODE,
-        "critical": True
+        "pattern": LANGUAGE_LOAD_PATTERN,
+        "new": embedded_language_replacement(embedded_langs_js),
+        "critical": True,
+        "expected_matches": 1
     },
     {
         "name": "强制本地加载核心解码库 vender",
@@ -286,13 +281,17 @@ for rule in STRICT_RULES:
     total_replaced = 0
     
     for file_path, content in file_data.items():
-        new_content, count = re.subn(pattern, lambda m: new_text, content)
+        new_content, count = re.subn(pattern, new_text if callable(new_text) else lambda m: new_text, content)
         if count > 0:
             file_data[file_path] = new_content
             total_replaced += count
             print(f"  -> 在 {os.path.basename(file_path)} 中成功匹配并替换了 {count} 处")
 
-    if total_replaced == 0:
+    expected_matches = rule.get("expected_matches")
+    if expected_matches is not None and total_replaced != expected_matches:
+        print(f"❌ [CRITICAL FAILED] 致命规则【{rule_name}】应匹配 {expected_matches} 处，实际 {total_replaced} 处！")
+        critical_failed_rules.append(rule_name)
+    elif total_replaced == 0:
         if is_critical:
             print(f"❌ [CRITICAL FAILED] 致命规则【{rule_name}】未匹配！\n   Pattern: {pattern}")
             critical_failed_rules.append(rule_name)
