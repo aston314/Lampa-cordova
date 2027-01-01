@@ -73,6 +73,10 @@ jobs:
         with:
           node-version: 18
 
+      - name: Verify update proxy fallback
+        if: steps.check_upstream.outputs.should_run == 'true'
+        run: node tests/test_update_routes.cjs
+
       - name: Setup Java 11 JDK
         if: steps.check_upstream.outputs.should_run == 'true'
         uses: actions/setup-java@v4
@@ -238,7 +242,7 @@ jobs:
           
           # 1. 官方直链与加速镜像
           direct_url = f"https://github.com/{repo}/releases/download/{version_tag}/{apk_name}"
-          mirror_url = f"https://ghfast.top/{direct_url}"
+          mirror_url = f"https://gh-proxy.com/{direct_url}"
           build_date = os.popen("TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M (UTC+8)'").read().strip()
 
           # ========== 核心修复：计算刚生成的 APK 的真实 SHA-256 ==========

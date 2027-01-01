@@ -401,6 +401,28 @@
         triggerAstonQuickMenu();
     }
 
+    // Only public GitHub update resources use these routes. Do not forward user data.
+    var updateProxyPrefixes = ['https://gh-proxy.com/', 'https://v4.gh-proxy.org/', 'https://gh-proxy.org/'];
+
+    function updateRoutes(direct, preferProxy, first) {
+        var proxies = updateProxyPrefixes.map(function (prefix) { return prefix + direct; });
+        var routes = preferProxy ? proxies.concat([direct]) : [direct].concat(proxies);
+        // Reuse the successful metadata route first for the corresponding APK.
+        if (first && routes.indexOf(first) >= 0) {
+            routes.splice(routes.indexOf(first), 1);
+            routes.unshift(first);
+        }
+        return routes;
+    }
+
+    function validUpdateInfo(info, repo) {
+        if (!info || typeof info.versionCode !== 'number' || info.versionCode <= 0 || Math.floor(info.versionCode) !== info.versionCode) return false;
+        if (typeof info.version !== 'string' || !/^v[0-9][0-9A-Za-z.-]*$/.test(info.version)) return false;
+        if (typeof info.apk_name !== 'string' || !/^lampa-v[0-9][0-9A-Za-z.-]*\.apk$/.test(info.apk_name)) return false;
+        if (info.direct_url !== 'https://github.com/' + repo + '/releases/download/' + info.version + '/' + info.apk_name) return false;
+        return typeof info.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(info.sha256);
+    }
+
     // ================= 6. 极速下载 + Lampa.Loading 交互 + Lampa.Bell 伴音转场与报警 =================
     var isUpdating = false;
 
@@ -443,67 +465,95 @@
             Lampa.Loading.start(false, t('aston_update_start', '开始下载更新包...'));
         }
 
-        var xhr = new XMLHttpRequest();
-        xhr.open('GET', downloadUrl, true);
-        xhr.responseType = 'blob';
-        xhr.timeout = 180000; // 宽限 3 分钟
-
-        // 原位刷新下载进度
-        xhr.onprogress = function (e) {
-            if (e.lengthComputable) {
-                var pct = Math.round((e.loaded / e.total) * 100);
-                var loadedMB = (e.loaded / (1024 * 1024)).toFixed(1);
-                var totalMB = (e.total / (1024 * 1024)).toFixed(1);
-                var progressText = t('aston_update_downloading', '正在下载') + ' ' + versionName + ': ' + pct + '% (' + loadedMB + '/' + totalMB + ' MB)';
-
-                if (window.Lampa && Lampa.Loading) {
-                    Lampa.Loading.setText(progressText);
-                }
-                if (ringFill) {
-                    ringFill.style.strokeDashoffset = (94.25 * (1 - (pct / 100))).toFixed(2);
-                }
-            }
-        };
-
-        xhr.onload = function () {
-            if (xhr.status !== 200) {
-                showErrorAndStop(t('aston_update_failed', '下载失败') + ': ' + xhr.status);
+        var downloadUrls = Array.isArray(downloadUrl) ? downloadUrl : [downloadUrl];
+        var routeIndex = 0;
+        var deadline = Date.now() + 180000;
+        function attempt(lastError) {
+            var remaining = deadline - Date.now();
+            if (routeIndex >= downloadUrls.length || remaining <= 0) {
+                showErrorAndStop(lastError || t('aston_update_timeout', '下载超时，请重试'));
                 return;
             }
+            var activeUrl = downloadUrls[routeIndex++];
+            var finished = false;
+            function retry(reason) {
+                if (finished) return;
+                finished = true;
+                clearTimeout(firstByteTimer);
+                try { xhr.abort(); } catch (e) {}
+                if (ringFill) ringFill.style.strokeDashoffset = '94.25';
+                if (window.Lampa && Lampa.Loading) Lampa.Loading.setText(t('aston_update_start', '开始下载更新包...'));
+                attempt(reason);
+            }
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', activeUrl, true);
+            xhr.responseType = 'blob';
+            xhr.timeout = remaining; // Shared 3-minute budget across all routes
 
-            var blob = xhr.response;
+            // 原位刷新下载进度
+            xhr.onprogress = function (e) {
+                if (finished) return;
+                if (e.loaded > 0) clearTimeout(firstByteTimer);
+                if (e.lengthComputable) {
+                    var pct = Math.round((e.loaded / e.total) * 100);
+                    var loadedMB = (e.loaded / (1024 * 1024)).toFixed(1);
+                    var totalMB = (e.total / (1024 * 1024)).toFixed(1);
+                    var progressText = t('aston_update_downloading', '正在下载') + ' ' + versionName + ': ' + pct + '% (' + loadedMB + '/' + totalMB + ' MB)';
 
-            // 进行 SHA-256 完整性比对
-            if (info && info.sha256) {
-                if (window.Lampa && Lampa.Loading) {
-                    Lampa.Loading.setText(t('aston_update_verifying', '校验安装包完整性...'));
+                    if (window.Lampa && Lampa.Loading) {
+                        Lampa.Loading.setText(progressText);
+                    }
+                    if (ringFill) {
+                        ringFill.style.strokeDashoffset = (94.25 * (1 - (pct / 100))).toFixed(2);
+                    }
+                }
+            };
+
+            xhr.onload = function () {
+                if (finished) return;
+                clearTimeout(firstByteTimer);
+                if (xhr.status !== 200) {
+                    retry(t('aston_update_failed', '下载失败') + ': ' + xhr.status);
+                    return;
                 }
 
-                // 延迟 50ms 启动计算，给 UI 绘制留出缓冲
-                setTimeout(function () {
-                    computeBlobSha256(blob, function (err, hex) {
-                        if (err || (hex.toLowerCase() !== String(info.sha256).trim().toLowerCase())) {
-                            showErrorAndStop(t('aston_update_corrupt', '安装包校验失败（文件损坏或不完整），请重试'));
-                            return;
-                        }
-                        console.log('[AstonUpdate] SHA-256 校验通过，准备唤起系统安装器');
-                        proceedToInstall(blob, downloadUrl, ringFill, stopAndReset, showErrorAndStop);
-                    });
-                }, 50);
-            } else {
-                proceedToInstall(blob, downloadUrl, ringFill, stopAndReset, showErrorAndStop);
-            }
-        };
+                var blob = xhr.response;
 
-        xhr.onerror = function () {
-            showErrorAndStop(t('aston_update_error', '下载出错，请检查网络连接'));
-        };
+                // 进行 SHA-256 完整性比对
+                if (info && info.sha256) {
+                    if (window.Lampa && Lampa.Loading) {
+                        Lampa.Loading.setText(t('aston_update_verifying', '校验安装包完整性...'));
+                    }
 
-        xhr.ontimeout = function () {
-            showErrorAndStop(t('aston_update_timeout', '下载超时，请重试'));
-        };
+                    // 延迟 50ms 启动计算，给 UI 绘制留出缓冲
+                    setTimeout(function () {
+                        computeBlobSha256(blob, function (err, hex) {
+                            if (finished) return;
+                            if (err || typeof hex !== 'string' || (hex.toLowerCase() !== String(info.sha256).trim().toLowerCase())) {
+                                retry(t('aston_update_corrupt', '安装包校验失败（文件损坏或不完整），请重试'));
+                                return;
+                            }
+                            console.log('[AstonUpdate] SHA-256 校验通过，准备唤起系统安装器');
+                            finished = true; proceedToInstall(blob, activeUrl, ringFill, stopAndReset, showErrorAndStop);
+                        });
+                    }, 50);
+                } else {
+                    finished = true; proceedToInstall(blob, activeUrl, ringFill, stopAndReset, showErrorAndStop);
+                }
+            };
 
-        xhr.send();
+            xhr.onerror = function () {
+                retry(t('aston_update_error', '下载出错，请检查网络连接'));
+            };
+
+            xhr.ontimeout = function () {
+                retry(t('aston_update_timeout', '下载超时，请重试'));
+            };
+
+            var firstByteTimer = setTimeout(function () { retry(t('aston_update_timeout', '下载超时，请重试')); }, Math.min(12000, remaining));
+            try { xhr.send(); } catch (e) { retry(t('aston_update_error', '下载出错，请检查网络连接')); }
+        }
+        attempt();
     }
 
     // 校验通过，写入磁盘并唤起系统安装器
@@ -735,34 +785,39 @@
         var repo = getRepoPath();
         var currentBuild = getBuildCode();
 
-        var checkUrl = isZh
-            ? 'https://ghfast.top/https://raw.githubusercontent.com/' + repo + '/main/version.json?t=' + Date.now()
-            : 'https://raw.githubusercontent.com/' + repo + '/main/version.json?t=' + Date.now();
-
-        var xhr = new XMLHttpRequest();
-        xhr.open('GET', checkUrl, true);
-        xhr.timeout = 10000;
-        xhr.onload = function () {
-            if (xhr.status === 200) {
-                try {
-                    var info = JSON.parse(xhr.responseText);
-                    if (info.versionCode > currentBuild) {
-                        var dlUrl = isZh ? (info.mirror_url || info.direct_url) : (info.direct_url || info.mirror_url);
-                        var showVer = info.versionName || info.version || ('Build ' + info.versionCode);
-                        renderHeaderUpdateBadge(info, dlUrl, showVer);
-                    }
-                } catch (e) {
-                    console.warn('[AstonUpdate] 解析 version.json 异常:', e);
-                }
+        var direct = 'https://raw.githubusercontent.com/' + repo + '/main/version.json?t=' + Date.now();
+        var routes = updateRoutes(direct, isZh);
+        var index = 0;
+        function next() {
+            if (index >= routes.length) return;
+            var checkUrl = routes[index++];
+            var xhr = new XMLHttpRequest();
+            var finished = false;
+            function fail() {
+                if (finished) return;
+                finished = true;
+                next();
             }
-        };
-        xhr.onerror = function (err) {
-            console.warn('[AstonUpdate] 检测更新网络错误:', err);
-        };
-        xhr.ontimeout = function () {
-            console.warn('[AstonUpdate] 检测更新连接超时 (10s)');
-        };
-        xhr.send();
+            xhr.open('GET', checkUrl, true);
+            xhr.timeout = 6000;
+            xhr.onload = function () {
+                if (finished) return;
+                if (xhr.status !== 200) { fail(); return; }
+                var info;
+                try { info = JSON.parse(xhr.responseText); } catch (e) { fail(); return; }
+                if (!validUpdateInfo(info, repo) || info.versionCode < currentBuild) { fail(); return; }
+                finished = true;
+                if (info.versionCode > currentBuild) {
+                    var prefix = checkUrl.slice(0, checkUrl.length - direct.length);
+                    var dlUrls = updateRoutes(info.direct_url, isZh, prefix + info.direct_url);
+                    var showVer = info.versionName || info.version || ('Build ' + info.versionCode);
+                    renderHeaderUpdateBadge(info, dlUrls, showVer);
+                }
+            };
+            xhr.onerror = xhr.ontimeout = fail;
+            try { xhr.send(); } catch (e) { fail(); }
+        }
+        next();
     }
 
     // ================= 10. 全局按键监听 =================
