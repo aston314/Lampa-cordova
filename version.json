@@ -1,11 +1,11 @@
 {
-  "version": "v3.3.3.221",
-  "versionName": "3.3.3.221",
-  "versionCode": 221,
-  "apk_name": "lampa-v3.3.3.221.apk",
-  "direct_url": "https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.221/lampa-v3.3.3.221.apk",
-  "mirror_url": "https://gh-proxy.com/https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.221/lampa-v3.3.3.221.apk",
-  "sha256": "1a5d54a3045f1c941cc212b04f6a1393c4862f409844ad23728555e899927dc7",
-  "build_date": "2027-01-01 18:13 (UTC+8)",
-  "upstream_sha": "d2aa935"
+  "version": "v3.3.3.222",
+  "versionName": "3.3.3.222",
+  "versionCode": 222,
+  "apk_name": "lampa-v3.3.3.222.apk",
+  "direct_url": "https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.222/lampa-v3.3.3.222.apk",
+  "mirror_url": "https://gh-proxy.com/https://github.com/aston314/Lampa-cordova/releases/download/v3.3.3.222/lampa-v3.3.3.222.apk",
+  "sha256": "8cd98684b14edba7a689253fa6870c9590a1897d9b777ab598741ea1e8562cd3",
+  "build_date": "2027-01-02 17:35 (UTC+8)",
+  "upstream_sha": "440f09d"
 }
